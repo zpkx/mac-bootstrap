@@ -1,6 +1,8 @@
 #!/usr/bin/env zsh
 set -euo pipefail
 
+SCRIPT_DIR="${0:A:h}"
+
 echo "=== Mac Bootstrap Start ==="
 
 # 1. Xcode CLI tools
@@ -21,15 +23,19 @@ fi
 eval "$(/opt/homebrew/bin/brew shellenv)"
 
 echo "=== Brew bundle ==="
-brew bundle --file ./Brewfile
+brew bundle --file "$SCRIPT_DIR/Brewfile"
 
 # 3. Link config files
 link_file() {
   local src="$1"
   local dest="$2"
+  if [[ ! -e "$src" ]]; then
+    echo "ERROR: source not found: $src"
+    return 1
+  fi
   if [[ -L "$dest" ]]; then
     echo "Symlink exists: $dest"
-  elif [[ -f "$dest" ]]; then
+  elif [[ -e "$dest" ]]; then
     echo "WARNING: $dest exists, skip (please backup manually)"
   else
     echo "Link $src -> $dest"
@@ -38,18 +44,20 @@ link_file() {
 }
 
 mkdir -p ~/.config/ghostty
-link_file "$PWD/config/ghostty/config" ~/.config/ghostty/config
-link_file "$PWD/config/.zshrc" ~/.zshrc
+link_file "$SCRIPT_DIR/config/ghostty/config" ~/.config/ghostty/config
+link_file "$SCRIPT_DIR/config/.zshrc" ~/.zshrc
 
 # 4. Setup global git config
 setup_git() {
   echo "=== Setup global git config ==="
-  local current_name current_email input_name input_email
+  local current_name current_email input_name="" input_email=""
   current_name="$(git config --global user.name || true)"
   current_email="$(git config --global user.email || true)"
 
-  read -r "input_name?Git user.name [${current_name:-Peng Zhang}]: "
-  read -r "input_email?Git user.email [${current_email:-zpkx@qq.com}]: "
+  if [[ -t 0 ]]; then
+    read -r "input_name?Git user.name [${current_name:-Peng Zhang}]: "
+    read -r "input_email?Git user.email [${current_email:-zpkx@qq.com}]: "
+  fi
 
   git config --global user.name "${input_name:-${current_name:-Peng Zhang}}"
   git config --global user.email "${input_email:-${current_email:-zpkx@qq.com}}"
@@ -66,11 +74,8 @@ setup_git
 
 # 5. mise install global tools
 echo "=== mise install global tools ==="
+mkdir -p ~/.config/mise
+link_file "$SCRIPT_DIR/config/mise.toml" ~/.config/mise/config.toml
 mise install
-mise use -g -f ./mise.toml
-
-# 5. uv setup
-echo "=== uv setup ==="
-uv python install 3.13 || true
 
 echo "=== Done! Restart your terminal ==="
