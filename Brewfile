@@ -7,7 +7,8 @@ brew "mise"
 brew "uv"
 
 # casks
-cask "ghostty"
+#cask "ghostty"
+cask "rex-app@snapshot"
 cask "font-jetbrains-mono-nerd-font"
 cask "google-chrome"
 cask "shottr"
