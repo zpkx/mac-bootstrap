@@ -206,3 +206,12 @@ alias ll='eza -al'
 alias la='eza -a'
 
 export BAT_THEME="Catppuccin Mocha"
+
+# 给指定目录（默认当前目录）下所有 node_modules 打上 Spotlight 忽略标记
+ignore_node_modules() {
+  local root="${1:-.}"
+  local dir
+  find "$root" -type d -name node_modules -prune -print | while IFS= read -r dir; do
+    touch "$dir/.metadata_never_index"
+  done
+}
