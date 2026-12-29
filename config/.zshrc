@@ -200,6 +200,9 @@ fi
 # ------------------------------------------------------------
 # 13. 你的自定义（alias / PATH / 函数）放这里之后
 # ------------------------------------------------------------
+# 用户级可执行文件（claude / codex / orca 等原生安装器产物）
+export PATH="$HOME/.local/bin:$PATH"
+
 export EZA_CONFIG_DIR="$HOME/.config/eza"
 alias ls='eza'
 alias ll='eza -al'
