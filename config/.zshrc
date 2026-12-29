@@ -1,23 +1,53 @@
+# ============================================================
+# .zshrc — mac-bootstrap 基线
+# 顺序：instant prompt → brew → mise → compinit → git → suggestions → prompt → highlight
+# ============================================================
+
 # Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
 if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
-# cache dir for generated shell init scripts
+# ------------------------------------------------------------
+# 0. 基本选项
+# ------------------------------------------------------------
+setopt autocd extendedglob nocompletealiases
+unsetopt beep
+
+# ------------------------------------------------------------
+# 1. 历史
+# ------------------------------------------------------------
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=20000
+SAVEHIST=20000
+setopt appendhistory sharehistory histignorealldups histverify
+
+# ------------------------------------------------------------
+# 2. cache dir for generated shell init scripts
+# ------------------------------------------------------------
 ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
 [[ -d "$ZSH_CACHE_DIR" ]] || mkdir -p "$ZSH_CACHE_DIR"
 
-# homebrew (cached: regenerate only when brew binary is newer)
+# ------------------------------------------------------------
+# 3. homebrew (cached: regenerate only when brew binary is newer)
+# ------------------------------------------------------------
 BREW_CACHE="$ZSH_CACHE_DIR/brew-shellenv.zsh"
 if [[ ! -s "$BREW_CACHE" || /opt/homebrew/bin/brew -nt "$BREW_CACHE" ]]; then
   /opt/homebrew/bin/brew shellenv zsh >| "$BREW_CACHE"
 fi
 source "$BREW_CACHE"
 
-# mise
-eval "$(mise activate zsh)"
+# ------------------------------------------------------------
+# 4. mise
+# ------------------------------------------------------------
+if (( ${+commands[mise]} )); then
+  eval "$(mise activate zsh)"
+fi
 
-# completion init (required before any completion script)
+# ------------------------------------------------------------
+# 5. completion init (required before any completion script)
+# ------------------------------------------------------------
+fpath+=("$HOMEBREW_PREFIX/share/zsh/site-functions")
 autoload -Uz compinit
 if [[ -n ~/.zcompdump(#qN.mh+24.) ]]; then
   compinit
@@ -27,8 +57,12 @@ fi
 
 # case-insensitive completion matching
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z} m:{A-Z}={a-z}'
+zstyle ':completion:*' menu select
+zstyle ':completion:*' list-colors ''
 
-# uv completion (cached: regenerate only when uv binary is newer)
+# ------------------------------------------------------------
+# 6. uv completion (cached: regenerate only when uv binary is newer)
+# ------------------------------------------------------------
 if (( ${+commands[uv]} )); then
   UV_CACHE="$ZSH_CACHE_DIR/uv-completion.zsh"
   if [[ ! -s "$UV_CACHE" || "$commands[uv]" -nt "$UV_CACHE" ]]; then
@@ -37,10 +71,76 @@ if (( ${+commands[uv]} )); then
   source "$UV_CACHE"
 fi
 
-# powerlevel10k
+# ------------------------------------------------------------
+# 7. git：高频短别名 + forgit 交互式
+# ------------------------------------------------------------
+alias g='git'
+alias gaa='git add -A'
+alias gc='git commit'
+alias gcm='git commit -m'
+alias gst='git status'
+alias gl='git pull'
+alias gp='git push'
+gsup() {
+  local remote branch
+  remote="$(git remote 2>/dev/null | head -n1)"
+  branch="$(git symbolic-ref --quiet --short HEAD 2>/dev/null)"
+  if [[ -z "$remote" || -z "$branch" ]]; then
+    echo "gsup: no git remote or not on a branch" >&2
+    return 1
+  fi
+  git push --set-upstream "$remote" "$branch" "$@"
+}
+
+export FORGIT_FZF_DEFAULT_OPTS="--height 60% --layout=reverse --border"
+# 如果不想 forgit 抢占 ga/gd/glo 等名字，取消下面这行注释
+# export FORGIT_NO_ALIASES=1
+
+if [[ -f "$HOMEBREW_PREFIX/share/forgit/forgit.plugin.zsh" ]]; then
+  source "$HOMEBREW_PREFIX/share/forgit/forgit.plugin.zsh"
+fi
+
+# ------------------------------------------------------------
+# 8. 自动建议（放 prompt 之前）
+# ------------------------------------------------------------
+if [[ -f "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]]; then
+  ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=8"
+  ZSH_AUTOSUGGEST_STRATEGY=(history)
+  ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=200
+  source "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+fi
+
+# ------------------------------------------------------------
+# 9. history-based 快捷键（和 autosuggestions 互补）
+# ------------------------------------------------------------
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search
+
+# ------------------------------------------------------------
+# 10. powerlevel10k
+# ------------------------------------------------------------
 if [[ -r ~/powerlevel10k/powerlevel10k.zsh-theme ]]; then
   source ~/powerlevel10k/powerlevel10k.zsh-theme
   [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 fi
 
-# 你自己可以再加：alias、PATH 等
+# ------------------------------------------------------------
+# 11. zoxide 目录快速跳转（z / zi）
+# ------------------------------------------------------------
+if (( ${+commands[zoxide]} )); then
+  eval "$(zoxide init zsh)"
+fi
+
+# ------------------------------------------------------------
+# 12. 语法高亮 —— 必须最后，之后不要再 source 其他 zle 插件
+# ------------------------------------------------------------
+if [[ -f "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]]; then
+  source "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+fi
+
+# ------------------------------------------------------------
+# 13. 你的自定义（alias / PATH / 函数）放这里之后
+# ------------------------------------------------------------

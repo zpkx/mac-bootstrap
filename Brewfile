@@ -10,6 +10,7 @@ brew "forgit"
 brew "delta"
 brew "zsh-autosuggestions"
 brew "zsh-syntax-highlighting"
+brew "zoxide"
 
 # casks
 #cask "ghostty"

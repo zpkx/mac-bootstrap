@@ -76,32 +76,10 @@ fi
 # p10k config
 link_file "$SCRIPT_DIR/config/.p10k.zsh" ~/.p10k.zsh
 
-# 5. Setup global git config
-setup_git() {
-  echo "=== Setup global git config ==="
-  local current_name current_email input_name="" input_email=""
-  current_name="$(git config --global user.name || true)"
-  current_email="$(git config --global user.email || true)"
+# Git config
+link_file "$SCRIPT_DIR/config/.gitconfig" ~/.gitconfig
 
-  if [[ -t 0 ]]; then
-    read -r "input_name?Git user.name [${current_name:-Peng Zhang}]: "
-    read -r "input_email?Git user.email [${current_email:-zpkx@qq.com}]: "
-  fi
-
-  git config --global user.name "${input_name:-${current_name:-Peng Zhang}}"
-  git config --global user.email "${input_email:-${current_email:-zpkx@qq.com}}"
-
-  # 可选开发友好 git 全局配置，按需注释
-#   git config --global core.editor "cursor"
-#   git config --global pull.rebase true
-#   git config --global init.defaultBranch "main"
-#   git config --global core.autocrlf input
-}
-
-setup_git
-
-
-# 6. mise install global tools
+# 5. mise install global tools
 echo "=== mise install global tools ==="
 mkdir -p ~/.config/mise
 link_file "$SCRIPT_DIR/config/mise.toml" ~/.config/mise/config.toml
