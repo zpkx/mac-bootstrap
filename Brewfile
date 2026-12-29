@@ -5,6 +5,11 @@ brew "yq"
 brew "htop"
 brew "mise"
 brew "uv"
+brew "fzf"
+brew "forgit"
+brew "delta"
+brew "zsh-autosuggestions"
+brew "zsh-syntax-highlighting"
 
 # casks
 #cask "ghostty"
