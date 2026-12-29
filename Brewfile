@@ -11,6 +11,8 @@ brew "delta"
 brew "zsh-autosuggestions"
 brew "zsh-syntax-highlighting"
 brew "zoxide"
+brew "eza"
+brew "bat"
 
 # casks
 #cask "ghostty"

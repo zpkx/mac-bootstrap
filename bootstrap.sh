@@ -79,6 +79,15 @@ link_file "$SCRIPT_DIR/config/.p10k.zsh" ~/.p10k.zsh
 # Git config
 link_file "$SCRIPT_DIR/config/.gitconfig" ~/.gitconfig
 
+# eza theme
+mkdir -p ~/.config/eza
+link_file "$SCRIPT_DIR/config/eza/theme.yml" ~/.config/eza/theme.yml
+
+# Zed config
+mkdir -p ~/.config/zed/themes
+link_file "$SCRIPT_DIR/config/zed/settings.json" ~/.config/zed/settings.json
+link_file "$SCRIPT_DIR/config/zed/themes/catppuccin.json" ~/.config/zed/themes/catppuccin.json
+
 # 5. mise install global tools
 echo "=== mise install global tools ==="
 mkdir -p ~/.config/mise
