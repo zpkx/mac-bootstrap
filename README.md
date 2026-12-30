@@ -32,7 +32,7 @@ chmod +x bootstrap.sh
 1. 检查 Xcode Command Line Tools（缺失则触发安装并退出，需重跑）。
 2. 安装 Homebrew（已装则跳过），加载 brew 环境。
 3. `brew bundle install --no-upgrade --file ./Brewfile` 补装缺失的 formula / cask。
-4. 克隆 powerlevel10k 到 `~/powerlevel10k`（已有安装会检查主题入口和核心脚本）。
+4. 初始化 `vendor/zsh-bench` 子模块并检出主仓库记录的提交。克隆 powerlevel10k 到 `~/powerlevel10k`（已有安装会检查主题入口和核心脚本）。
 5. 把 `config/` 下的配置软链到 `~` 和 `~/.config`，确认全局 mise 软链无冲突后，在用户主目录上下文安装语言运行时。
 
 软链规则：缺失时创建，失效时自动修复，指向正确时跳过。若已有文件、目录或指向其他有效目标的软链，则告警并保留原状。
@@ -80,7 +80,8 @@ config/             # 唯一 dotfile 源目录
   ghostty/config    # Ghostty 配置（存档，未启用）
   rex/              # 供 Rex 手动导入的主题
   zed/              # Zed settings 与 catppuccin 主题
-zsh-bench.sh        # zsh 启动耗时基准（预热 1 次，默认采样 10 次）
+vendor/zsh-bench/   # romkatv/zsh-bench 子模块
+zsh-bench.sh        # 交互延迟测试入口
 ```
 
 ## 常用命令
@@ -90,12 +91,32 @@ zsh-bench.sh        # zsh 启动耗时基准（预热 1 次，默认采样 10 �
 ./bootstrap.sh                              # 全量初始化 / 重新部署软链
 ./bootstrap.sh --upgrade                    # 部署并主动升级
 brew bundle install --no-upgrade --file ./Brewfile  # 仅补装缺项
-./zsh-bench.sh                              # zsh 启动耗时
+./zsh-bench.sh                              # Zsh 交互延迟
 ```
 
-## Zsh 启动基准
+## Zsh 交互基准
 
-在已部署本仓库配置的终端中执行 `./zsh-bench.sh`，或传入采样次数（如 `./zsh-bench.sh 20`）。脚本单列首次预热时间，再报告最小值、中位数、均值和最大值。它不清空缓存，测量交互式 zsh 从启动到执行退出命令的耗时，不含完整提示符绘制。建议在同一目录、同一终端比较中位数。
+`./zsh-bench.sh` 调用 [romkatv/zsh-bench](https://github.com/romkatv/zsh-bench)，需要 Zsh 5.8 及以上作为登录 Shell。先部署本仓库的 `.zshrc`，再通过封装脚本运行。测试子进程会取消设置 `HISTFILE`，避免模拟命令写入共享历史。日常终端不受影响。
+
+```zsh
+./zsh-bench.sh                # 默认登录 Shell，16 轮，模拟含文件的 Git 仓库
+./zsh-bench.sh 20             # 等价于 --iters 20
+./zsh-bench.sh --git no       # 普通目录
+./zsh-bench.sh --git empty    # 空 Git 仓库
+./zsh-bench.sh --git yes      # 含文件的 Git 仓库
+./zsh-bench.sh --raw          # 查看各轮原始数据
+```
+
+对比相同版本、终端和参数下的首屏提示符（`first_prompt_lag_ms`）、首条命令（`first_command_lag_ms`）、后续命令（`command_lag_ms`）和输入延迟（`input_lag_ms`）。`exit_time_ms` 包含启动和退出开销。默认输出各项最小值，不能直接与旧脚本的中位数比较。检查补全、高亮和自动建议检测结果。普通目录没有 Git 提示符是预期行为。
+
+### 子模块维护
+
+首次克隆可加 `--recurse-submodules`。普通克隆后运行 `./bootstrap.sh` 也会初始化子模块。已有仓库拉取变更后，可单独执行 `git submodule update --init --recursive -- vendor/zsh-bench`。两种 bootstrap 模式都使用主仓库记录的版本，`--upgrade` 不会追踪上游最新提交。
+
+仅在主动更新测试工具时执行 `git submodule update --remote -- vendor/zsh-bench`。检查 `git diff --submodule=log`，运行基准后用 `git add vendor/zsh-bench` 登记新版本，运行 `./doctor.sh` 并提交子模块指针。版本检查以主仓库暂存区为准。
+
+### Zsh 初始化缓存
+
 
 Homebrew 与 zoxide 的初始化脚本在 `${XDG_CACHE_HOME:-~/.cache}/zsh` 中生成，校验通过后原子替换。设置了 `_ZO_*` 参数时动态初始化 zoxide。uv 优先按需加载 Homebrew 提供的补全文件，缺失时才生成缓存。mise 根据当前环境动态初始化。
 

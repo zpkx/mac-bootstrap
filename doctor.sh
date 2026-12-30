@@ -95,6 +95,20 @@ scratch=$(mktemp -d)
   find "$scratch" -depth -delete
 }
 
+print '\nZsh 基准工具'
+bench_dir=vendor/zsh-bench
+if [[ ! -e "$bench_dir/.git" ]]; then
+  fail 'zsh-bench 未初始化，请运行 git submodule update --init --recursive'
+elif [[ ! -x "$bench_dir/zsh-bench" ]]; then
+  fail 'zsh-bench 入口缺失或不可执行'
+elif ! expected_rev=$(git rev-parse ":$bench_dir") || ! actual_rev=$(git -C "$bench_dir" rev-parse HEAD); then
+  fail '无法读取 zsh-bench 版本'
+elif [[ "$actual_rev" != "$expected_rev" ]]; then
+  fail "zsh-bench ${actual_rev[1,7]}，预期 ${expected_rev[1,7]}"
+else
+  ok "zsh-bench ${actual_rev[1,7]}"
+fi
+
 print '\nShell 与主题'
 for plugin in ~/powerlevel10k/powerlevel10k.zsh-theme ~/powerlevel10k/internal/p10k.zsh \
   /opt/homebrew/share/forgit/forgit.plugin.zsh \

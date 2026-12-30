@@ -231,6 +231,11 @@ fi
 # ------------------------------------------------------------
 # 13. 你的自定义（alias / PATH / 函数）放这里之后
 # ------------------------------------------------------------
+# 只在基准测试子进程中禁用历史文件，避免模拟命令进入共享历史。
+if [[ ${MAC_BOOTSTRAP_ZSH_BENCH:-} == 1 ]]; then
+  unset HISTFILE
+fi
+
 # 用户级可执行文件（claude / codex / orca 等原生安装器产物）
 typeset -U PATH path
 export PATH="$HOME/.local/bin:$PATH"

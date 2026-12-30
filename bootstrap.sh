@@ -47,6 +47,9 @@ echo "Using Homebrew: $(brew --prefix) ($(brew --version | head -1))"
 echo "=== Brew bundle ==="
 brew bundle install "$bundle_mode" --verbose --file "$SCRIPT_DIR/Brewfile"
 
+# 两种模式都检出主仓库记录的版本，不跟踪远端最新提交。
+git -C "$SCRIPT_DIR" submodule update --init --recursive -- vendor/zsh-bench
+
 # 3. 仅更新脚本管理的官方仓库，保留用户修改和自定义安装。
 p10k_dir="$HOME/powerlevel10k"
 p10k_url=https://github.com/romkatv/powerlevel10k.git
