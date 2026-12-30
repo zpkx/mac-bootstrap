@@ -19,8 +19,6 @@ brew "eza"
 brew "bat"
 
 # casks
-cask "stablyai/orca/orca"
-#cask "ghostty"
 cask "rex-app@snapshot"
 cask "font-jetbrains-mono-nerd-font"
 cask "google-chrome"
@@ -36,3 +34,7 @@ cask "mac-performance-monitor"
 cask "obsidian"
 cask "peel"
 cask "iina"
+
+# Agents
+cask "stablyai/orca/orca"
+cask "chatgpt"
