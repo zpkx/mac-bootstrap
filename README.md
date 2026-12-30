@@ -111,7 +111,7 @@ brew bundle install --no-upgrade --file ./Brewfile  # 仅补装缺项
 
 ### 跨机器性能记录
 
-成功测试后，脚本会在 `benchmarks/zsh/<机器标签>/` 下生成以 UTC 时间命名的 JSON 文件。默认标签为 Mac 型号。同型号的机器请在首次测试前各自设置不同的公开标签，例如 `git config --local bench.machine m5-desk`。此设置保存在当前克隆中。记录包含型号、芯片、macOS、Zsh、仓库提交、工作区状态、工具版本、测试参数、功能检测和各项延迟最小值。不要在标签中使用个人信息。即使使用 `--raw`，也只保存汇总值。
+成功测试后，脚本会在 `benchmarks/zsh/<机器标签>/` 下生成以 UTC 时间命名的 JSON 文件。机器标签依次取 Git 本地配置 `bench.machine`、macOS 的 `LocalHostName`、`hostname -s` 和 Mac 型号。硬件型号始终由 `sysctl -n hw.model` 单独记录。标签会随历史数据提交到 Git。如果主机名包含个人信息、与其他机器重名，或希望改名后仍沿用原标签，可在测试前设置覆盖值，例如 `git config --local bench.machine m5-desk`。此设置保存在当前克隆中。记录包含型号、芯片、macOS、Zsh、仓库提交、工作区状态、工具版本、测试参数、功能检测和各项延迟最小值。不要在标签中使用个人信息。即使使用 `--raw`，也只保存汇总值。
 
 ```zsh
 ./zsh-bench.sh --history                  # 所有机器，按时间倒序

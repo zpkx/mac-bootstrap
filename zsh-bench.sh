@@ -55,9 +55,16 @@ fi
 # 自定义配置和隔离测试不归入当前机器的日常基线。
 if (( $# || $#standalone )); then exec "$BENCH" "${args[@]}"; fi
 model=$(sysctl -n hw.model)
-machine=$(git config --local --get bench.machine || echo "$model")
+machine=$(git config --local --get bench.machine || true)
+if [[ -z "$machine" ]]; then
+  machine=$(scutil --get LocalHostName 2>/dev/null || true)
+fi
+if [[ -z "$machine" ]]; then
+  machine=$(hostname -s 2>/dev/null || true)
+fi
+machine=${machine:-$model}
 if [[ ! "$machine" =~ '^[a-zA-Z0-9][a-zA-Z0-9._,-]{0,63}$' ]]; then
-  echo "bench.machine 需要使用简短的字母数字标签" >&2
+  echo "机器名不适合作为目录名，请用 git config --local bench.machine 设置简短标签" >&2
   exit 2
 fi
 commit=$(git rev-parse HEAD)
