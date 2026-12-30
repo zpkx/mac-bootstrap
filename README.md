@@ -109,6 +109,20 @@ brew bundle install --no-upgrade --file ./Brewfile  # 仅补装缺项
 
 对比相同版本、终端和参数下的首屏提示符（`first_prompt_lag_ms`）、首条命令（`first_command_lag_ms`）、后续命令（`command_lag_ms`）和输入延迟（`input_lag_ms`）。`exit_time_ms` 包含启动和退出开销。默认输出各项最小值，不能直接与旧脚本的中位数比较。检查补全、高亮和自动建议检测结果。普通目录没有 Git 提示符是预期行为。
 
+### 跨机器性能记录
+
+成功测试后，脚本会在 `benchmarks/zsh/<机器标签>/` 下生成以 UTC 时间命名的 JSON 文件。默认标签为 Mac 型号。同型号的机器请在首次测试前各自设置不同的公开标签，例如 `git config --local bench.machine m5-desk`。此设置保存在当前克隆中。记录包含型号、芯片、macOS、Zsh、仓库提交、工作区状态、工具版本、测试参数、功能检测和各项延迟最小值。不要在标签中使用个人信息。即使使用 `--raw`，也只保存汇总值。
+
+```zsh
+./zsh-bench.sh --history                  # 所有机器，按时间倒序
+./zsh-bench.sh --compare                  # 默认场景，每台机器最近两次
+./zsh-bench.sh --compare --git no -i 20   # 普通目录，20 轮
+git add benchmarks/zsh
+git commit -m "chore: 记录 Zsh 交互性能基线"
+```
+
+测试只写文件，不自动提交或推送。将记录合并到同一分支后再对比。`--compare` 匹配 Git 场景、登录模式和轮数，使用匹配记录中最近一次的工具版本。表中 Prompt、First、Cmd、Input、Exit 单位均为毫秒。提交号后带 `*` 代表测试开始时除基准记录外还有未提交改动。跨机器对比优先选择配置一致、工作区干净的记录。
+
 ### 子模块维护
 
 首次克隆可加 `--recurse-submodules`。普通克隆后运行 `./bootstrap.sh` 也会初始化子模块。已有仓库拉取变更后，可单独执行 `git submodule update --init --recursive -- vendor/zsh-bench`。两种 bootstrap 模式都使用主仓库记录的版本，`--upgrade` 不会追踪上游最新提交。
