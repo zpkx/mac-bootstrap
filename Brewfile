@@ -1,5 +1,9 @@
+tap "stablyai/orca"
+
 # brew packages
 brew "git"
+brew "gh"
+brew "glab"
 brew "jq"
 brew "yq"
 brew "htop"
@@ -15,6 +19,7 @@ brew "eza"
 brew "bat"
 
 # casks
+cask "stablyai/orca/orca"
 #cask "ghostty"
 cask "rex-app@snapshot"
 cask "font-jetbrains-mono-nerd-font"

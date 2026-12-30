@@ -1,9 +1,7 @@
 [user]
         name = Peng Zhang
         email = zpkx@qq.com
-[safe]
-        directory = *
-        
+
 [core]
     pager = delta
 
@@ -15,6 +13,21 @@
     navigate = true  # use n and N to move between diff sections
     dark = true      # or light = true, or omit for auto-detection
     line-numbers = true
+
+[delta "catppuccin-mocha"]
+    syntax-theme = Catppuccin Mocha
+    file-style = bold "#89b4fa"
+    file-decoration-style = "#89b4fa" ul
+    hunk-header-style = file line-number syntax
+    hunk-header-decoration-style = "#cba6f7" box
+    line-numbers-left-style = "#9399b2"
+    line-numbers-right-style = "#9399b2"
+    line-numbers-minus-style = "#f38ba8"
+    line-numbers-plus-style = "#a6e3a1"
+    minus-style = syntax "#402938"
+    minus-emph-style = syntax "#66384c"
+    plus-style = syntax "#293b35"
+    plus-emph-style = syntax "#405b45"
 
 [merge]
     conflictStyle = zdiff3

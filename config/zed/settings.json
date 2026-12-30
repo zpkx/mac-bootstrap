@@ -1,3 +1,6 @@
 {
+  "minimap": {
+    "show": "always"
+  },
   "theme": "Catppuccin Mocha"
 }

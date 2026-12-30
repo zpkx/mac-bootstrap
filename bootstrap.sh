@@ -2,6 +2,19 @@
 set -euo pipefail
 
 SCRIPT_DIR="${0:A:h}"
+source "$SCRIPT_DIR/installer.zsh"
+
+usage() {
+  echo "Usage: ./bootstrap.sh [--upgrade]"
+  echo "  --upgrade  Upgrade Brewfile packages, powerlevel10k and configured mise runtimes"
+}
+if (( $# > 1 )); then usage >&2; exit 2; fi
+case "${1-}" in
+  '') bundle_mode=--no-upgrade ;;
+  --upgrade) bundle_mode=--upgrade ;;
+  -h|--help) usage; exit 0 ;;
+  *) usage >&2; exit 2 ;;
+esac
 
 echo "=== Mac Bootstrap Start ==="
 
@@ -16,14 +29,15 @@ fi
 # 2. Homebrew (Apple Silicon only)
 if [[ ! -x /opt/homebrew/bin/brew ]]; then
   echo "Homebrew not found. Installing..."
-  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  run_installer /bin/bash https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh
 else
   echo "Homebrew already installed."
 fi
 
 # Load brew env
 if [[ -x /opt/homebrew/bin/brew ]]; then
-  eval "$(/opt/homebrew/bin/brew shellenv zsh)"
+  brew_env="$(/opt/homebrew/bin/brew shellenv zsh)"
+  eval "$brew_env"
 else
   echo "ERROR: Homebrew installation failed: /opt/homebrew/bin/brew not found"
   exit 1
@@ -31,17 +45,34 @@ fi
 echo "Using Homebrew: $(brew --prefix) ($(brew --version | head -1))"
 
 echo "=== Brew bundle ==="
-brew bundle --verbose --file "$SCRIPT_DIR/Brewfile"
+brew bundle install "$bundle_mode" --verbose --file "$SCRIPT_DIR/Brewfile"
 
-# 3. Install powerlevel10k
-if [[ ! -d ~/powerlevel10k ]]; then
-  echo "=== Install powerlevel10k ==="
-  git clone --depth=1 https://github.com/romkatv/powerlevel10k.git ~/powerlevel10k
-else
-  echo "powerlevel10k already installed: ~/powerlevel10k"
+# 3. 仅更新脚本管理的官方仓库，保留用户修改和自定义安装。
+p10k_dir="$HOME/powerlevel10k"
+p10k_url=https://github.com/romkatv/powerlevel10k.git
+if [[ ! -e "$p10k_dir" && ! -L "$p10k_dir" ]]; then
+  git clone --depth=1 "$p10k_url" "$p10k_dir"
+elif [[ "$bundle_mode" == --upgrade ]]; then
+  if [[ ! -d "$p10k_dir/.git" || -L "$p10k_dir" ||
+        "$(git -C "$p10k_dir" remote get-url origin)" != "$p10k_url" ||
+        "$(git -C "$p10k_dir" branch --show-current)" != master ]]; then
+    echo "ERROR: custom powerlevel10k checkout, refusing to update $p10k_dir" >&2
+    exit 1
+  fi
+  changes=$(git -C "$p10k_dir" status --porcelain)
+  if [[ -n "$changes" ]]; then
+    echo "ERROR: local changes in $p10k_dir, refusing to update" >&2
+    exit 1
+  fi
+  git -C "$p10k_dir" pull --ff-only origin master
+fi
+if [[ ! -s "$p10k_dir/powerlevel10k.zsh-theme" || ! -s "$p10k_dir/internal/p10k.zsh" ]]; then
+  echo "ERROR: incomplete powerlevel10k installation: $p10k_dir" >&2
+  exit 1
 fi
 
 # 4. Link config files
+created=0 repaired=0 unchanged=0 conflicts=0
 link_file() {
   local src="$1"
   local dest="$2"
@@ -50,48 +81,41 @@ link_file() {
     return 1
   fi
   if [[ -L "$dest" ]]; then
-    echo "Symlink exists: $dest"
+    if [[ ! -e "$dest" ]]; then
+      echo "Repair $dest -> $src"
+      ln -sfn "$src" "$dest"
+      (( ++repaired ))
+    elif [[ "$dest" -ef "$src" ]]; then
+      (( ++unchanged ))
+    else
+      echo "WARNING: $dest -> $(readlink "$dest"), expected $src, skipping" >&2
+      (( ++conflicts ))
+    fi
   elif [[ -e "$dest" ]]; then
-    echo "WARNING: $dest exists, skip (please backup manually)"
+    echo "WARNING: $dest exists, skip (please backup manually)" >&2
+    (( ++conflicts ))
   else
     echo "Link $src -> $dest"
+    mkdir -p "${dest:h}"
     ln -s "$src" "$dest"
+    (( ++created ))
   fi
 }
 
-link_file "$SCRIPT_DIR/config/.zshrc" ~/.zshrc
-
-# Ghostty config
-# mkdir -p ~/.config/ghostty
-# link_file "$SCRIPT_DIR/config/ghostty/config" ~/.config/ghostty/config
-
-# Rex config
-mkdir -p ~/.config/rex
-link_file "$SCRIPT_DIR/config/rex/init.lua" ~/.config/rex/init.lua
-if command -v rex &>/dev/null; then
-  rex config check
-  rex config reload || true
-fi
-
-# p10k config
-link_file "$SCRIPT_DIR/config/.p10k.zsh" ~/.p10k.zsh
-
-# Git config
-link_file "$SCRIPT_DIR/config/.gitconfig" ~/.gitconfig
-
-# eza theme
-mkdir -p ~/.config/eza
-link_file "$SCRIPT_DIR/config/eza/theme.yml" ~/.config/eza/theme.yml
-
-# Zed config
-mkdir -p ~/.config/zed/themes
-link_file "$SCRIPT_DIR/config/zed/settings.json" ~/.config/zed/settings.json
-link_file "$SCRIPT_DIR/config/zed/themes/catppuccin.json" ~/.config/zed/themes/catppuccin.json
+source "$SCRIPT_DIR/links.zsh"
+echo "Links: $created created, $repaired repaired, $unchanged unchanged, $conflicts conflicts"
 
 # 5. mise install global tools
 echo "=== mise install global tools ==="
-mkdir -p ~/.config/mise
-link_file "$SCRIPT_DIR/config/mise.toml" ~/.config/mise/config.toml
-mise install
+if [[ ! "$HOME/.config/mise/config.toml" -ef "$SCRIPT_DIR/config/mise.toml" ]]; then
+  echo "ERROR: resolve the global mise config conflict before installing runtimes" >&2
+  exit 1
+fi
+mise --cd "$HOME" install
+if [[ "$bundle_mode" == --upgrade ]]; then
+  tools=$(yq -p toml -oy '.tools | keys | .[]' "$SCRIPT_DIR/config/mise.toml")
+  [[ -n "$tools" ]] || { echo "ERROR: no mise tools configured" >&2; exit 1; }
+  mise --cd "$HOME" upgrade --no-prune "${(@f)tools}"
+fi
 
 echo "=== Done! Restart your terminal ==="

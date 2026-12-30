@@ -28,14 +28,31 @@ setopt appendhistory sharehistory histignorealldups histverify
 ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
 [[ -d "$ZSH_CACHE_DIR" ]] || mkdir -p "$ZSH_CACHE_DIR"
 
+# 在同一目录生成并校验，成功后原子替换。失败时保留上次可用的缓存。
+_refresh_zsh_cache() {
+  local cache_file="$1" tmp
+  shift
+  [[ -s "$cache_file" && ! "$1" -nt "$cache_file" ]] && return 0
+  tmp=$(mktemp "$cache_file.XXXXXXXX") || return 1
+  {
+    if "$@" >| "$tmp" && [[ -s "$tmp" ]] && /bin/zsh -fn "$tmp"; then
+      mv -f "$tmp" "$cache_file" || return 1
+    else
+      print -u2 "Cannot refresh $cache_file"
+      return 1
+    fi
+  } always {
+    [[ ! -e "$tmp" ]] || unlink "$tmp"
+  }
+}
+
 # ------------------------------------------------------------
 # 3. homebrew (cached: regenerate only when brew binary is newer)
 # ------------------------------------------------------------
 BREW_CACHE="$ZSH_CACHE_DIR/brew-shellenv.zsh"
-if [[ ! -s "$BREW_CACHE" || /opt/homebrew/bin/brew -nt "$BREW_CACHE" ]]; then
-  /opt/homebrew/bin/brew shellenv zsh >| "$BREW_CACHE"
-fi
-source "$BREW_CACHE"
+# 已加载 brew 的父 shell 可能使 shellenv 输出为空，仅为生成器指定基础 PATH。
+PATH=/usr/bin:/bin:/usr/sbin:/sbin _refresh_zsh_cache "$BREW_CACHE" /opt/homebrew/bin/brew shellenv zsh
+[[ ! -s "$BREW_CACHE" ]] || source "$BREW_CACHE"
 
 # ------------------------------------------------------------
 # 4. mise
@@ -47,6 +64,7 @@ fi
 # ------------------------------------------------------------
 # 5. completion init (required before any completion script)
 # ------------------------------------------------------------
+typeset -U FPATH fpath
 fpath+=("$HOMEBREW_PREFIX/share/zsh/site-functions")
 autoload -Uz compinit
 if [[ -n ~/.zcompdump(#qN.mh+24.) ]]; then
@@ -61,14 +79,19 @@ zstyle ':completion:*' menu select
 zstyle ':completion:*' list-colors ''
 
 # ------------------------------------------------------------
-# 6. uv completion (cached: regenerate only when uv binary is newer)
+# 6. uv completion (autoload)
 # ------------------------------------------------------------
 if (( ${+commands[uv]} )); then
-  UV_CACHE="$ZSH_CACHE_DIR/uv-completion.zsh"
-  if [[ ! -s "$UV_CACHE" || "$commands[uv]" -nt "$UV_CACHE" ]]; then
-    uv generate-shell-completion zsh >| "$UV_CACHE"
+  # uv 生成的脚本支持 zsh autoload，首次补全时才解析函数体。
+  UV_COMPLETION="$HOMEBREW_PREFIX/share/zsh/site-functions/_uv"
+  if [[ ! -s "$UV_COMPLETION" ]]; then
+    UV_COMPLETION="$ZSH_CACHE_DIR/_uv"
+    _refresh_zsh_cache "$UV_COMPLETION" "$commands[uv]" generate-shell-completion zsh
   fi
-  source "$UV_CACHE"
+  if [[ -s "$UV_COMPLETION" ]]; then
+    autoload -Uz "$UV_COMPLETION"
+    compdef _uv uv
+  fi
 fi
 
 # ------------------------------------------------------------
@@ -138,8 +161,16 @@ fi
 # 11. zoxide 目录快速跳转（z / zi）
 # ------------------------------------------------------------
 if (( ${+commands[zoxide]} )); then
-  eval "$(zoxide init zsh)"
+  # 自定义 _ZO_* 环境变量会改变生成结果。
+  if [[ -n ${(k)parameters[(I)_ZO_*]} ]]; then
+    eval "$(zoxide init zsh)"
+  else
+    ZOXIDE_CACHE="$ZSH_CACHE_DIR/zoxide-init.zsh"
+    _refresh_zsh_cache "$ZOXIDE_CACHE" "$commands[zoxide]" init zsh
+    [[ ! -s "$ZOXIDE_CACHE" ]] || source "$ZOXIDE_CACHE"
+  fi
 fi
+unfunction _refresh_zsh_cache
 
 # ------------------------------------------------------------
 # 12. 语法高亮 —— 必须最后，之后不要再 source 其他 zle 插件
@@ -201,6 +232,7 @@ fi
 # 13. 你的自定义（alias / PATH / 函数）放这里之后
 # ------------------------------------------------------------
 # 用户级可执行文件（claude / codex / orca 等原生安装器产物）
+typeset -U PATH path
 export PATH="$HOME/.local/bin:$PATH"
 
 export EZA_CONFIG_DIR="$HOME/.config/eza"
