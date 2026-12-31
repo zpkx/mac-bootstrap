@@ -38,3 +38,4 @@ cask "iina"
 # Agents
 cask "stablyai/orca/orca"
 cask "chatgpt"
+cask "doubao"

@@ -245,6 +245,8 @@ alias ls='eza'
 alias ll='eza -al'
 alias la='eza -a'
 
+alias gcl='git clone'
+
 export BAT_THEME="Catppuccin Mocha"
 
 # 给指定目录（默认当前目录）下所有 node_modules 打上 Spotlight 忽略标记
