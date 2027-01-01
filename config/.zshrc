@@ -104,6 +104,7 @@ alias gcm='git commit -m'
 alias gst='git status'
 alias gl='git pull'
 alias gp='git push'
+alias gcl='git clone'
 gsup() {
   local remote branch
   remote="$(git remote 2>/dev/null | head -n1)"
@@ -244,8 +245,6 @@ export EZA_CONFIG_DIR="$HOME/.config/eza"
 alias ls='eza'
 alias ll='eza -al'
 alias la='eza -a'
-
-alias gcl='git clone'
 
 export BAT_THEME="Catppuccin Mocha"
 
