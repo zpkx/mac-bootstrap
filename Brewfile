@@ -34,6 +34,7 @@ cask "mac-performance-monitor"
 cask "obsidian"
 cask "peel"
 cask "iina"
+cask "free-download-manager"
 
 # Agents
 cask "stablyai/orca/orca"
